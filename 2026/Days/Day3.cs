@@ -10,18 +10,23 @@ namespace AdventOfCode
 
         public override object Part1()
         {
-            int count = 0;
+            ulong count = 0;
+            var map = lines.GetMap();
 
-            foreach (string line in lines)
-            {
-                int[] nums = [.. line.ToCharArray().Select(c => int.Parse(c.ToString()))];
+            for (int x = 0; x < lines[1].Length - 1; x++)
+                for (int y = 0; y < lines.Length; y++)
+                    if (map[new V2(x, y)] == '#')
+                    {
+                        int maxLen = Math.Min(lines.Length - 1 - x, lines.Length - 1 - y);
+                        for (int len = 1; len <= maxLen; len++)
+                        {
+                            if (map[new V2(x + len, y)] == '.') continue;
+                            if (map[new V2(x, y + len)] == '.') continue;
+                            if (map[new V2(x + len, y + len)] == '.') continue;
 
-                int max = nums[0..^1].Max();
-                int index = nums.IndexOf(max) + 1;
-                int max2 = nums[index..].Max();
-
-                count += int.Parse(max + "" + max2);
-            }
+                            count++;
+                        }
+                    }
 
             return count;
         }
@@ -29,23 +34,38 @@ namespace AdventOfCode
         public override object Part2()
         {
             ulong count = 0;
+            var map = lines.GetMap();
 
-            foreach (string line in lines)
-            {
-                int[] nums = [.. line.ToCharArray().Select(c => int.Parse(c.ToString()))];
-
-                int index = 0;
-                string num = "";
-
-                for (int i = 11; i >= 0; i--)
+            for (int x = 0; x < lines[1].Length - 1; x++)
+                for (int y = 0; y < lines.Length; y++)
                 {
-                    int max = nums[index..^i].Max();
-                    index += nums[index..^i].IndexOf(max) + 1;
-                    num += max;
-                }
+                    V2 p = new(x, y);
+                    if (map[p] == '#')
+                    {
+                        int maxLen = Math.Min(lines.Length - 1 - x, lines.Length - 1 - y);
+                        for (int len = 1; len <= maxLen; len++)
+                        {
+                            if (map[new V2(x + len, y)] == '.') continue;
+                            if (map[new V2(x, y + len)] == '.') continue;
+                            if (map[new V2(x + len, y + len)] == '.') continue;
 
-                count += ulong.Parse(num);
-            }
+                            count++;
+                        }
+
+                        // Diagonals
+                        var next = map.Where(kv => kv.Key.x > x && kv.Key.y > y && kv.Value == '#').Select(kv => kv.Key);
+                        foreach (V2 c in next)
+                        {
+                            V2 dir = c - p;
+                            if (!map.TryGetValue(new V2(x - dir.y, y + dir.x), out char c1) || c1 == '.')
+                                continue;
+                            if (!map.TryGetValue(new V2(c.x - dir.y, c.y + dir.x), out char c2) || c2 == '.')
+                                continue;
+
+                            count++;
+                        }
+                    }
+                }
 
             return count;
         }
