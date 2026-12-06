@@ -1,4 +1,6 @@
-﻿using System.IO;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text.RegularExpressions;
 
@@ -7,27 +9,20 @@ namespace AdventOfCode
     class Day2 : Day
     {
         string line = File.ReadAllText("Input/2.txt");
+        char[] map = ['r', 'o', 'y', 'g', 'b', 'v'];
 
         public override object Part1()
         {
+            int pos = 0;
             long count = 0;
 
-            string[] lines = line.Split(',');
-            foreach (string line in lines)
+            for (int i = 0; i < line.Length; i++)
             {
-                long[] nums = new Regex(@"(\d+)")
-                    .Matches(line).Select(r => long.Parse(r.Value))
-                    .ToArray();
-
-                for (long i = nums[0]; i <= nums[1]; i++)
-                {
-                    if (i.ToString().Length % 2 != 0) continue;
-
-                    string f1 = i.ToString().Substring(0, i.ToString().Length / 2);
-                    string f2 = i.ToString().Substring(i.ToString().Length / 2);
-
-                    if (f1 == f2) count += i;
-                }
+                int next = Array.IndexOf(map, line[i]);
+                int amount = (next - pos + 6) % 6;
+                if (amount == 0) amount = 6;
+                count += amount;
+                pos = next;
             }
 
             return count;
@@ -37,44 +32,38 @@ namespace AdventOfCode
         {
             long count = 0;
 
-            string[] lines = line.Split(',');
-            foreach (string line in lines)
+            Dictionary<char, int> nums = new()
             {
-                long[] nums = new Regex(@"(\d+)")
-                    .Matches(line).Select(r => long.Parse(r.Value))
-                    .ToArray();
+                { 'r', 0 },
+                { 'o', 0 },
+                { 'y', 0 },
+                { 'g', 0 },
+                { 'b', 0 },
+                { 'v', 0 },
+            };
 
-                for (long i = nums[0]; i <= nums[1]; i++)
+            for (int i = 0; i < line.Length; i++)
+                nums[line[i]]++;
+
+            int pos = 0;
+            while (nums.Any(kv => kv.Value > 0))
+            {
+                char c = map[pos];
+                var nextKv = nums.Where(n => n.Value > 0).MaxBy(a =>
                 {
-                    bool match = false;
-                    string num = i.ToString();
+                    int next = Array.IndexOf(map, a.Key);
+                    int amount = (next - pos + 6) % 6;
+                    if (amount == 0) amount = 6;
+                    return amount;
+                });
 
-                    for (int x = 2; x < 10; x++)
-                    {
-                        if (num.Length % x != 0) continue;
+                int next = Array.IndexOf(map, nextKv.Key);
+                int amount = (next - pos + 6) % 6;
+                if (amount == 0) amount = 6;
+                count += amount;
+                pos = next;
 
-                        int len = num.Length / x;
-                        
-                        string word = num[..len];
-
-                        for (int y = len; y < num.Length; y += len)
-                        {
-                            if (num.Substring(y, len) != word)
-                            {
-                                match = false;
-                                break;
-                            }
-
-                            match = true;
-                        }
-
-                        if (match)
-                        {
-                            count += i;
-                            break;
-                        }
-                    }
-                }
+                nums[nextKv.Key]--;
             }
 
             return count;
